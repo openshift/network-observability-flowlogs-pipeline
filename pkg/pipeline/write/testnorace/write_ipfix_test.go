@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/foxcpp/go-mockdns"
+	"github.com/miekg/dns"
 	"github.com/netobserv/flowlogs-pipeline/pkg/api"
 	"github.com/netobserv/flowlogs-pipeline/pkg/config"
 	"github.com/netobserv/flowlogs-pipeline/pkg/operational"
@@ -716,9 +717,9 @@ func TestIPFIXReconnect(t *testing.T) {
 	// necessarily configure as a local address.
 	cp = startCollectorOnAddr(t, ip2, port)
 	received = cp.drain()
-	srv.Resolver().Zones = map[string]mockdns.Zone{
-		collectorName: {AAAA: []string{ip2}},
-	}
+	srv.RemoveRR(collectorName, dns.TypeA)
+	err = srv.AppendRR(collectorName, dns.TypeAAAA, ip2)
+	require.NoError(t, err)
 
 	// Make sure the exporter re-Dials on the refresh interval, resolves to ::1, and the new collector receives data.
 	require.Eventually(t, func() bool {

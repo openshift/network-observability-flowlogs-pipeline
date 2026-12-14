@@ -336,6 +336,8 @@ Following is the supported API format for writing to loki:
          staticLabels: map of common labels to set on each flow
          ignoreList: map of record fields to be removed from the record
          clientConfig: Loki client configuration, which follows the same structure as the Prometheus HTTP client config described here: https://pkg.go.dev/github.com/prometheus/common/config#HTTPClientConfig
+         enableHttp2: enable HTTP/2 when pushing to Loki (default: false)
+         enableKeepAlives: reuse TCP connections between pushes, rather than opening a new one per batch (default: true)
          timestampLabel: label to use for time indexing
          timestampScale: timestamp units scale (e.g. for UNIX = 1s)
          format: the format of each line: printf (writes using golang's default map printing), fields (writes one key and value field per line) or json (default)
@@ -408,7 +410,7 @@ Following is the supported API format for specifying connection tracking:
                  input: The input field to base the operation on. When omitted, 'name' is used
                  reportMissing: When true, missing input will produce MissingFieldError metric and error logs
          scheduling: list of timeouts and intervals to apply per selector
-                 selector: list of key-value pairs to match against connection fields to apply this scheduling. For backward compatibility, a key-value map is also accepted, but this form is deprecated because the keys get lower-cased.
+                 selector: list of key-value pairs to match against connection fields to apply this scheduling. For backward compatibility, a key-value map is also accepted, but this form is deprecated.
                          key: name of the field to look for in the flow
                          value: value of the field to look for in the flow
                  endConnectionTimeout: duration of time to wait from the last flow log to end a connection

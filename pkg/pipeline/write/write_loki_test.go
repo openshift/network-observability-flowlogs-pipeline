@@ -84,8 +84,8 @@ parameters:
           baz: bae
           tiki: taka
 `
-	v, cfg := test.InitConfig(t, yamlConfig)
-	require.NotNil(t, v)
+	cfg, err := test.InitConfig(t, yamlConfig)
+	require.NoError(t, err)
 
 	loki, err := NewWriteLoki(operational.NewMetrics(&config.MetricsSettings{}), cfg.Parameters[0])
 	require.NoError(t, err)
@@ -113,8 +113,8 @@ parameters:
         url: "https://foo:8888/"
         clientConfig: {"tls_config":{"insecure_skip_verify":true},"follow_redirects":false,"enable_http2":false,"proxy_url":null}
 `
-	v, cfg := test.InitConfig(t, yamlConfig)
-	require.NotNil(t, v)
+	cfg, err := test.InitConfig(t, yamlConfig)
+	require.NoError(t, err)
 
 	// Due to an issue in prometheus/common HTTP client serde, a null proxy_url ends up as ""
 	// see also https://github.com/netobserv/prometheus-common/commit/df8298253f033b910644548b6902df9d34baa752 (won't be merged upstream)
@@ -125,6 +125,37 @@ parameters:
 	// Test that the client was created successfully and API config is preserved
 	assert.NotNil(t, loki.client)
 	assert.NotNil(t, loki.apiConfig.ClientConfig)
+}
+
+func Test_buildLokiConfig_HTTP2AndKeepAlives(t *testing.T) {
+	// A clientConfig block deserializes with the Prometheus defaults, which enable
+	// HTTP/2. Our own setting has to win, otherwise setting an unrelated TLS option
+	// would silently switch the transport over.
+	for _, testData := range []struct {
+		name             string
+		enableHTTP2      bool
+		enableKeepAlives bool
+	}{
+		{"both off unless asked for", false, false},
+		{"both on when asked for", true, true},
+		{"only keepalives", false, true},
+		{"only http/2", true, false},
+	} {
+		t.Run(testData.name, func(t *testing.T) {
+			params := api.WriteLoki{
+				URL:              "http://loki:3100/",
+				ClientConfig:     &promConfig.HTTPClientConfig{EnableHTTP2: true},
+				EnableHTTP2:      &testData.enableHTTP2,
+				EnableKeepAlives: &testData.enableKeepAlives,
+			}
+			params.SetDefaults()
+
+			cfg, err := buildHTTPLokiConfig(&params)
+			require.NoError(t, err)
+			assert.Equal(t, testData.enableHTTP2, cfg.Client.EnableHTTP2)
+			assert.Equal(t, testData.enableKeepAlives, cfg.EnableKeepAlives)
+		})
+	}
 }
 
 func TestLoki_ProcessRecord(t *testing.T) {
@@ -229,8 +260,8 @@ parameters:
         url: http://loki:3100/
         timestampScale: %s
 `, testCase.unit)
-			v, cfg := test.InitConfig(t, yamlConf)
-			require.NotNil(t, v)
+			cfg, err := test.InitConfig(t, yamlConf)
+			require.NoError(t, err)
 
 			loki, err := NewWriteLoki(operational.NewMetrics(&config.MetricsSettings{}), cfg.Parameters[0])
 			require.NoError(t, err)
@@ -270,8 +301,8 @@ func TestTimestampExtraction_LocalTime(t *testing.T) {
 		{name: "zero ts value", tsLabel: "ts", input: map[string]interface{}{"ts": 0}},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
-			v, cfg := test.InitConfig(t, yamlConfigNoParams)
-			require.NotNil(t, v)
+			cfg, err := test.InitConfig(t, yamlConfigNoParams)
+			require.NoError(t, err)
 
 			loki, err := NewWriteLoki(operational.NewMetrics(&config.MetricsSettings{}), cfg.Parameters[0])
 			require.NoError(t, err)
@@ -333,7 +364,8 @@ parameters:
       loki:
         url: %s
 `, fakeLoki.URL)
-	_, cfg := test.InitConfig(t, yamlConfig)
+	cfg, err := test.InitConfig(t, yamlConfig)
+	require.NoError(t, err)
 	loki, err := NewWriteLoki(operational.NewMetrics(&config.MetricsSettings{}), cfg.Parameters[0])
 	require.NoError(t, err)
 

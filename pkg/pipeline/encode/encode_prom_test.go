@@ -88,8 +88,8 @@ func initProm(params *api.PromEncode) (*Prometheus, error) {
 }
 
 func Test_NewEncodeProm(t *testing.T) {
-	v, cfg := test.InitConfig(t, testConfig)
-	require.NotNil(t, v)
+	cfg, err := test.InitConfig(t, testConfig)
+	require.NoError(t, err)
 	encodeProm, err := initProm(cfg.Parameters[0].Encode.Prom)
 	require.NoError(t, err)
 
@@ -109,15 +109,15 @@ func Test_NewEncodeProm(t *testing.T) {
 	entry := test.GetExtractMockEntry()
 	encodeProm.Encode(entry)
 
-	// verify entries are in cache; one for the gauge and one for the counter
-	entriesMapLen := encodeProm.metricCommon.mCache.GetCacheLen()
-	require.Equal(t, 2, entriesMapLen)
+	// verify entries exist; one for the gauge and one for the counter
+	metricsCount := encodeProm.metricCommon.countVecChildren()
+	require.Equal(t, 2, metricsCount)
 
-	// wait a couple seconds so that the entry will expire
+	// wait a couple seconds so that the entry will expire via Vec TTL
 	time.Sleep(2 * time.Second)
-	encodeProm.metricCommon.mCache.CleanupExpiredEntries(encodeProm.metricCommon.expiryTime, encodeProm.Cleanup)
-	entriesMapLen = encodeProm.metricCommon.mCache.GetCacheLen()
-	require.Equal(t, 0, entriesMapLen)
+	encodeProm.metricCommon.cleanupVecExpired()
+	metricsCount = encodeProm.metricCommon.countVecChildren()
+	require.Equal(t, 0, metricsCount)
 }
 
 func Test_CustomMetric(t *testing.T) {
@@ -909,8 +909,8 @@ parameters:
 `
 
 func Test_MultipleProm(t *testing.T) {
-	v, cfg := test.InitConfig(t, testConfigMultiple)
-	require.NotNil(t, v)
+	cfg, err := test.InitConfig(t, testConfigMultiple)
+	require.NoError(t, err)
 	encodeProm1, err := initProm(cfg.Parameters[0].Encode.Prom)
 	require.NoError(t, err)
 	encodeProm2, err := initProm(cfg.Parameters[1].Encode.Prom)
