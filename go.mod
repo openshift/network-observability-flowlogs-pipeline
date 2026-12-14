@@ -64,8 +64,8 @@ require (
 	github.com/golang-jwt/jwt/v5 v5.3.1 // indirect
 	github.com/klauspost/crc32 v1.3.0 // indirect
 	github.com/miekg/dns v1.1.72 // indirect
-	github.com/pion/dtls/v3 v3.1.8 // indirect
-	github.com/pion/transport/v4 v4.0.2 // indirect
+	github.com/pion/dtls/v3 v3.1.14 // indirect
+	github.com/pion/transport/v5 v5.0.0 // indirect
 	github.com/zeebo/xxh3 v1.1.0 // indirect
 	go.yaml.in/yaml/v2 v2.4.4 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
